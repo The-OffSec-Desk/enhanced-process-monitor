@@ -1,0 +1,1 @@
+"""Packaged ELPM desktop assets."""
