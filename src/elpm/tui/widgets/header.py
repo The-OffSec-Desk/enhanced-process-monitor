@@ -3,6 +3,8 @@ from collections import deque
 from textual.containers import Horizontal, Vertical
 from textual.widgets import Sparkline, Static
 
+from elpm import __version__
+
 
 class HeaderStrip(Vertical):
     def __init__(self):
@@ -12,7 +14,7 @@ class HeaderStrip(Vertical):
 
     def compose(self):
         yield Horizontal(
-            Static("ELPM v1.1.0", id="brand"),
+            Static(f"ELPM v{__version__}", id="brand"),
             Static("sensor: starting", id="sensor-state"),
             Static("agent: on", id="agent-state"),
             id="branding-row",

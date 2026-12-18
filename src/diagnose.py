@@ -8,6 +8,8 @@ import sys
 import os
 import platform
 
+from elpm import __version__
+
 def print_header(text):
     """Print a formatted header"""
     print("\n" + "=" * 60)
@@ -27,6 +29,7 @@ def print_check(name, status, message=""):
 
 def main():
     print_header("ELPM System Diagnostics")
+    print(f"ELPM version: {__version__}")
     print("Running comprehensive system check...\n")
     
     all_passed = True

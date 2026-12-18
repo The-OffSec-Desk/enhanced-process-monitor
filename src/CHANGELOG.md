@@ -1,4 +1,33 @@
-# ELPM PyQt6 - Changelog
+# ELPM - Changelog
+
+## Version 2.0.0 - TUI-first release
+
+### Added
+
+- Textual terminal interface with Processes, Process Tree, Network, System,
+  Activity, and Covert Channel tabs.
+- Shared UI-independent monitoring and process-action components.
+- TUI support for configurable refresh intervals, ASCII process details,
+  process actions, and the `--version` option.
+- Covert-channel event display and sensor status in the TUI.
+
+### Changed
+
+- The Textual interface is now the default; the PyQt6 interface is optional
+  and selected with `--gui`.
+- The release version is defined centrally by `elpm.__version__`.
+
+### Removed
+
+- No application features were removed in the committed TUI migration.
+
+### Known issues
+
+- Live sensor collection requires `bpftrace` and authorization for the
+  existing `sudo bpftrace` invocation.
+- The optional Anthropic agent requires `ANTHROPIC_API_KEY`; API
+  classification and live sensor operation are not covered by automated TUI
+  checks.
 
 ## Version 1.1.0 (12-30-2025) - Fullscreen Enhancement Release
 

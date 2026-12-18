@@ -1,6 +1,7 @@
 [Desktop Entry]
 Name=ELPM - Enhanced Linux Process Monitor
 Comment=Monitor processes and system performance in the terminal
+X-ELPM-Version=2.0.0
 Exec=run_elpm.sh
 Icon=com.theoffsecdesk.ELPM
 Terminal=true

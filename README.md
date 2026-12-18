@@ -2,7 +2,7 @@
 
 # ELPM - Enhanced Linux Process Monitor
 
-**Version 1.1.0** - Real-time terminal monitor with an optional PyQt6 desktop GUI
+**Version 2.0.0** - Real-time terminal monitor with an optional PyQt6 desktop GUI
 
 ![](https://res.cloudinary.com/dipvhqnzw/image/upload/v1767061129/Screenshot_From_2025-12-30_03-15-01_fa9wdc.png)
 

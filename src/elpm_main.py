@@ -5,8 +5,7 @@ import math
 import os
 import sys
 
-
-VERSION = "1.1.0"
+from elpm import __version__
 
 
 def positive_interval(value: str) -> float:
@@ -42,7 +41,7 @@ def parse_args(argv=None):
     parser.add_argument(
         "--version",
         action="version",
-        version=f"ELPM {VERSION}",
+        version=f"ELPM {__version__}",
     )
     return parser.parse_args(argv)
 
@@ -59,7 +58,7 @@ def run_gui() -> int:
     )
     app = QApplication([sys.argv[0]])
     app.setApplicationName("ELPM")
-    app.setApplicationVersion(VERSION)
+    app.setApplicationVersion(__version__)
     app.setDesktopFileName("elpmd.desktop")
 
     base_dir = os.path.dirname(os.path.abspath(__file__))
