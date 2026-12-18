@@ -45,7 +45,20 @@ include-package-data = false
 
 [tool.setuptools.packages.find]
 where = ["src"]
-include = ["agent*", "assets*", "elpm*", "gui*", "models*", "sensors*"]
+include = [
+    "agent",
+    "agent.*",
+    "assets",
+    "elpm",
+    "elpm.*",
+    "gui",
+    "gui.*",
+    "models",
+    "models.*",
+    "sensors",
+    "sensors.*",
+]
+namespaces = false
 
 [tool.setuptools.dynamic]
 version = { attr = "elpm.__version__" }
