@@ -1,6 +1,27 @@
 # ELPM Project Structure
 
-Complete file organization for the PyQt6 desktop application.
+The default entry point is the Textual terminal UI. This document's original
+tree focuses on the optional PyQt6 desktop interface; the shared core and TUI
+packages are listed first below.
+
+## Terminal UI and shared core
+
+```text
+src/
+├── elpm_main.py                 CLI; TUI by default, --gui for PyQt6
+├── requirements.txt             Textual, psutil, and agent dependency
+├── requirements-gui.txt         Adds the optional PyQt6 dependency
+├── elpm/
+│   ├── core/                    Qt-free process, network, tree, history, sensor logic
+│   └── tui/
+│       ├── app.py               Textual app, active-tab refresh, worker dispatch
+│       ├── elpm.tcss            Terminal styles
+│       ├── views/               Processes, tree, network, system, activity, sensor
+│       └── widgets/             Header, status, details, and modal prompts
+└── tools/verify_tui.py          Textual App.run_test/Pilot checks
+```
+
+The remainder describes the optional PyQt6 desktop application.
 
 ## 📁 Directory Tree
 

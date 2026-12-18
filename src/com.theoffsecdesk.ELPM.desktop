@@ -1,8 +1,8 @@
 [Desktop Entry]
-Name=Enhanced Linux Process Monitor
-Comment=Monitor processes, connections, and system performance in real time
+Name=ELPM - Enhanced Linux Process Monitor
+Comment=Monitor processes and system performance in the terminal
 Exec=run_elpm.sh
 Icon=com.theoffsecdesk.ELPM
-Terminal=false
+Terminal=true
 Type=Application
 Categories=System;Utility;Security;

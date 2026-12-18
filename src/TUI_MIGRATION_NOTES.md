@@ -96,8 +96,10 @@ virtual environment; they are build/runtime artifacts, not application modules.
 | Activity History | `HistoryView.search_history` and `action_history` lists mirror the visible `QListWidget`s; newest entries appear at the top and each list is capped at 100. | Event-driven. Search is recorded by `MainWindow.on_search_changed` for each non-empty keystroke; actions are recorded by signal/nice handlers. |
 | Covert Channel | `SensorWorker` reads bpftrace JSON events, sends chmod events to `PermissionChannelDetector`, and adds `tier` from `classify_cluster`. Detector output contains `path`, `event_count`, `exec_bit_oscillations`, `distinct_pids`, `window`, and `raw_events`. The current table columns are Path, Event count, Exec-bit oscillations, Distinct PIDs, Tier. | A `QThread` starts with the main window; rows are appended when a cluster passes the detector. No refresh timer or explicit running/limited/failed status is exposed. |
 
-`Graphs` is a GUI tab, but the requested TUI intentionally omits that tab. The
-graph history currently has no UI-independent exposure.
+The GUI's `Graphs` tab is represented by the TUI's `System` tab. It shows
+current CPU, memory, disk-I/O, and network-I/O values; the GUI's 60-sample graph
+history and average/minimum/maximum summaries remain UI-owned and are not
+available in the TUI.
 
 ## Qt entanglement and likely extraction boundaries
 
@@ -484,3 +486,46 @@ PyPI metadata identifies Textual 8.2.8 as the latest stable release and
 declares `Requires-Python: >=3.9,<4.0`; its classifiers include Python 3.14.
 This satisfies the project's current Python 3.14.4 runtime and the documented
 Python 3.9+ minimum. Source: https://pypi.org/pypi/textual/json
+
+## Phase 3 TUI and CLI
+
+The TUI is the default entry point. `elpm_main.py --gui` lazily imports and
+starts the original PyQt6 application; `--interval`, `--ascii`, and `--version`
+are available on the command line. The standard requirements now cover the
+TUI/core, while `requirements-gui.txt` adds PyQt6 for the desktop option.
+Both launchers install the matching requirement set, and the desktop entry
+opens a terminal.
+
+The Textual app includes all six original tabs. It refreshes only the active
+data tab, collects psutil data and executes actions off the UI thread, updates
+process rows incrementally by PID, and retains cursor selection when rows
+change. Process actions use shared core message text; confirmation, priority,
+details, and CSV-path screens remain in the frontend.
+
+`tools/verify_tui.py` uses `App.run_test()` and Pilot at normal and narrow
+terminal sizes. It exercises worker-thread collection, process sorting/filtering
+and row/cursor updates, tree expansion/collapse, network/system tabs, signal
+confirmation/cancellation, action worker dispatch, and ASCII details modal
+rendering within terminal bounds. `tools/verify_core.py` continues to provide
+baseline equivalence checks and offscreen GUI tab checks.
+
+The CLI reports `ELPM 1.1.0`; its positive-interval parser rejects zero,
+non-numeric, and non-finite values. With imports of both PyQt6 and Anthropic
+blocked, the Textual app still mounted and displayed `agent: off`.
+
+### Observations and remaining verification
+
+- `src/test_imports.py` remains unchanged as requested. It still prints
+  “All imports successful” after a failed import; do not treat that final line
+  as proof that every import worked.
+- The TUI system tab shows current values only. GUI-owned graph history is not
+  being reconstructed or changed.
+- Automated checks do not start privileged `sudo bpftrace` or make Anthropic
+  API requests. Live sensor authorization/classification and interactive GUI
+  rendering therefore remain unverified.
+- `SensorCore.stop()` sets its event, and the TUI joins its daemon worker for
+  up to one second on shutdown. As in the original worker, the event is checked
+  while reading bpftrace output; if the child is idle and emits no line, prompt
+  subprocess termination is not proven by this test run.
+- No 10-minute memory/leak test, CPU/RSS comparison, SSH/PTY, or cross-terminal
+  matrix has been run.

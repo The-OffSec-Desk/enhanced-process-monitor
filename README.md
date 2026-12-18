@@ -2,7 +2,7 @@
 
 # ELPM - Enhanced Linux Process Monitor
 
-**Version 1.1.0** - Real-time process monitoring with fullscreen support
+**Version 1.1.0** - Real-time terminal monitor with an optional PyQt6 desktop GUI
 
 ![](https://res.cloudinary.com/dipvhqnzw/image/upload/v1767061129/Screenshot_From_2025-12-30_03-15-01_fa9wdc.png)
 
@@ -25,9 +25,20 @@ run_elpm.bat
 
 ### Manual Installation
 ```bash
-pip install PyQt6 psutil
-python src/elpm_main.py
+cd enhanced-process-monitor/src
+pip install -r requirements.txt
+python elpm_main.py
 ```
+
+The default launch is the Textual terminal UI. Use `python elpm_main.py --gui`
+to launch the desktop application; install its extra dependency with
+`pip install -r requirements-gui.txt`. Use `--interval 1.5`, `--ascii`, or
+`--version` to configure the terminal app.
+
+The terminal UI includes Processes, Process Tree, Network, System, Activity,
+and Covert Channel tabs. System metrics are current values; the historical
+graphs remain in the desktop GUI. See [the TUI quick start](src/QUICK_START.md)
+for keyboard shortcuts and sensor requirements.
 
 ---
 

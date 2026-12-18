@@ -36,10 +36,10 @@ def main():
     
     py_version = sys.version_info
     py_version_str = f"{py_version.major}.{py_version.minor}.{py_version.micro}"
-    py_ok = py_version.major == 3 and py_version.minor >= 8
+    py_ok = py_version.major == 3 and py_version.minor >= 9
     print_check("Python Version", py_ok, py_version_str)
     if not py_ok:
-        print("  ⚠️  Python 3.8 or higher required")
+        print("  ⚠️  Python 3.9 or higher required")
         all_passed = False
     
     # Platform Info
@@ -49,8 +49,9 @@ def main():
     # Python Executable
     print_check("Python Executable", True, sys.executable)
     
-    # PyQt6 Check
-    print_header("PyQt6 Installation")
+    # Optional desktop GUI dependency
+    print_header("Optional PyQt6 Desktop GUI")
+    gui_available = True
     
     try:
         from PyQt6 import QtCore
@@ -58,8 +59,8 @@ def main():
         print_check("PyQt6 Core", True, f"v{pyqt_version}")
     except ImportError as e:
         print_check("PyQt6 Core", False, str(e))
-        print("  ⚠️  Install with: pip install PyQt6")
-        all_passed = False
+        print("  ℹ️  Install requirements-gui.txt to enable the desktop GUI")
+        gui_available = False
         pyqt_version = None
     
     if pyqt_version:
@@ -68,20 +69,23 @@ def main():
             print_check("PyQt6 Widgets", True)
         except ImportError as e:
             print_check("PyQt6 Widgets", False, str(e))
-            all_passed = False
+            gui_available = False
         
         try:
             from PyQt6.QtGui import QFont, QPainter
             print_check("PyQt6 GUI", True)
         except ImportError as e:
             print_check("PyQt6 GUI", False, str(e))
-            all_passed = False
+            gui_available = False
+    print_check("Desktop GUI available", gui_available)
     
     # File Structure Check
     print_header("File Structure")
     
     required_files = [
         "elpm_main.py",
+        "elpm/tui/app.py",
+        "elpm/tui/elpm.tcss",
         "models/__init__.py",
         "models/process_model.py",
         "gui/__init__.py",
@@ -113,47 +117,57 @@ def main():
         print_check("Process Model", False, str(e))
         all_passed = False
     
+    if gui_available:
+        try:
+            from gui.styles import STYLESHEET
+            style_len = len(STYLESHEET)
+            print_check("Styles", True, f"{style_len} characters")
+        except Exception as e:
+            print_check("Styles", False, str(e))
+            all_passed = False
+
+        try:
+            from gui.widgets.top_bar import TopBar
+            print_check("Top Bar Widget", True)
+        except Exception as e:
+            print_check("Top Bar Widget", False, str(e))
+            all_passed = False
+
+        try:
+            from gui.widgets.status_bar import StatusBar
+            print_check("Status Bar Widget", True)
+        except Exception as e:
+            print_check("Status Bar Widget", False, str(e))
+            all_passed = False
+
+        try:
+            from gui.views.processes_view import ProcessesView
+            print_check("Processes View", True)
+        except Exception as e:
+            print_check("Processes View", False, str(e))
+            all_passed = False
+
+        try:
+            from gui.views.graphs_view import GraphsView
+            print_check("Graphs View", True)
+        except Exception as e:
+            print_check("Graphs View", False, str(e))
+            all_passed = False
+
+        try:
+            from gui.views.placeholder_view import PlaceholderView
+            print_check("Placeholder View", True)
+        except Exception as e:
+            print_check("Placeholder View", False, str(e))
+            all_passed = False
+    else:
+        print_check("Optional GUI imports", True, "skipped; PyQt6 is not installed")
+
     try:
-        from gui.styles import STYLESHEET
-        style_len = len(STYLESHEET)
-        print_check("Styles", True, f"{style_len} characters")
+        from elpm.tui.app import ELPMApp
+        print_check("Textual Terminal UI", True)
     except Exception as e:
-        print_check("Styles", False, str(e))
-        all_passed = False
-    
-    try:
-        from gui.widgets.top_bar import TopBar
-        print_check("Top Bar Widget", True)
-    except Exception as e:
-        print_check("Top Bar Widget", False, str(e))
-        all_passed = False
-    
-    try:
-        from gui.widgets.status_bar import StatusBar
-        print_check("Status Bar Widget", True)
-    except Exception as e:
-        print_check("Status Bar Widget", False, str(e))
-        all_passed = False
-    
-    try:
-        from gui.views.processes_view import ProcessesView
-        print_check("Processes View", True)
-    except Exception as e:
-        print_check("Processes View", False, str(e))
-        all_passed = False
-    
-    try:
-        from gui.views.graphs_view import GraphsView
-        print_check("Graphs View", True)
-    except Exception as e:
-        print_check("Graphs View", False, str(e))
-        all_passed = False
-    
-    try:
-        from gui.views.placeholder_view import PlaceholderView
-        print_check("Placeholder View", True)
-    except Exception as e:
-        print_check("Placeholder View", False, str(e))
+        print_check("Textual Terminal UI", False, str(e))
         all_passed = False
     
     # Environment Variables
@@ -178,14 +192,25 @@ def main():
                               capture_output=True, text=True)
         packages = result.stdout
         
-        # Check for PyQt6
-        if 'PyQt6' in packages:
-            for line in packages.split('\n'):
-                if line.startswith('PyQt6'):
+        package_lines = packages.splitlines()
+        for package_name, required in (
+            ("psutil", True),
+            ("textual", True),
+            ("anthropic", False),
+            ("PyQt6", False),
+        ):
+            matches = [
+                line for line in package_lines
+                if line.lower().startswith(package_name.lower())
+            ]
+            if matches:
+                for line in matches:
                     print(f"  {line}")
-        else:
-            print("  ⚠️  PyQt6 not found in pip list")
-            all_passed = False
+            elif required:
+                print(f"  ⚠️  {package_name} not found in pip list")
+                all_passed = False
+            else:
+                print(f"  ℹ️  Optional {package_name} is not installed")
             
     except Exception as e:
         print(f"  ⚠️  Could not list packages: {e}")
@@ -221,13 +246,16 @@ def main():
         print("✅ All checks passed! ELPM should run correctly.")
         print("\nTo start ELPM, run:")
         print("  python elpm_main.py")
+        if not gui_available:
+            print("The PyQt6 desktop GUI is optional; install requirements-gui.txt to enable it.")
         return 0
     else:
         print("❌ Some checks failed. Please review the errors above.")
         print("\nCommon fixes:")
-        print("  1. Install PyQt6: pip install PyQt6")
-        print("  2. Navigate to src directory: cd /path/to/elpm-desktop/src")
-        print("  3. Check Python version: python --version (need 3.8+)")
+        print("  1. Install TUI dependencies: pip install -r requirements.txt")
+        print("  2. Install optional GUI dependencies: pip install -r requirements-gui.txt")
+        print("  3. Navigate to src directory: cd /path/to/elpm-desktop/src")
+        print("  4. Check Python version: python --version (need 3.9+)")
         print("\nFor more help, see:")
         print("  - INSTALL.md")
         print("  - TROUBLESHOOTING.md")

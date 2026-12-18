@@ -4,6 +4,11 @@
 
 This is the PyQt6 desktop application version of ELPM (Enhanced Linux Process Monitor), a security-focused system monitoring tool designed for security professionals, SOC analysts, and system administrators.
 
+The default launcher starts the Textual terminal UI. Install the desktop
+dependencies with `pip install -r requirements-gui.txt` and run
+`python elpm_main.py --gui` to use this PyQt6 interface. For the default
+terminal UI and its shortcuts, see [QUICK_START.md](QUICK_START.md).
+
 ## Features
 
 - **Real-time Process Monitoring**: View all running processes with detailed information
@@ -40,16 +45,16 @@ elpm/
 
 ## Requirements
 
-- Python 3.8 or higher
+- Python 3.9 or higher
 - PyQt6
 
 ## Installation
 
 1. Install Python 3.8 or higher
-2. Install PyQt6:
+2. Install the application and desktop GUI dependencies:
 
 ```bash
-pip install PyQt6
+pip install -r requirements-gui.txt
 ```
 
 ## Running the Application
@@ -57,7 +62,7 @@ pip install PyQt6
 To run ELPM, execute:
 
 ```bash
-python elpm_main.py
+python elpm_main.py --gui
 # or
 python3 elpm_main.py
 ```

@@ -1,12 +1,5 @@
-# ELPM - Enhanced Linux Process Monitor
-# Python Requirements
-
-# Core GUI Framework
-PyQt6>=6.5.0
+# ELPM terminal UI and shared monitoring core
 psutil>=5.9.0
+# Optional sensor classification agent
 anthropic
 textual==8.2.8
-
-# Optional: For real system monitoring (not included by default)
-# Uncomment the line below to enable actual process monitoring
-# psutil>=5.9.0
