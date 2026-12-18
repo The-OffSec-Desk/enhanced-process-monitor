@@ -1,5 +1,8 @@
 # Signal Control Button Colors
 
+> **Legacy GUI-only reference.** This describes styling in the previous PyQt6
+> desktop interface, not the default TUI. See the [current documentation index](../INDEX.md).
+
 ## Visual Guide
 
 The signal control buttons now have distinct colors to help users quickly identify their purpose and danger level.

@@ -1,5 +1,8 @@
 # Real-Time Process Monitoring - Implementation Guide
 
+> **Legacy GUI-only reference.** This guide describes the earlier desktop
+> interface. See the [current quick start](../QUICK_START.md) for ELPM 2.0.
+
 ## Overview
 
 ELPM includes **full real-time process monitoring** using `psutil`. The application displays actual system processes, CPU/memory usage, and allows sending signals to processes (with proper permissions).

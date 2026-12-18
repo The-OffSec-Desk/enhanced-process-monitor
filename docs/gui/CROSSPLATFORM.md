@@ -1,5 +1,9 @@
 # ELPM - Cross-Platform Installation Guide
 
+> **Legacy GUI-only reference.** The platform claims and setup steps on this
+> page are not current ELPM 2.0 support guidance. See the
+> [current installation guide](../INSTALL.md).
+
 Welcome! ELPM (Enhanced Linux Process Monitor) is now available as standalone executables for Windows, macOS, and Linux. No installation required — just download and run.
 
 ## What's New

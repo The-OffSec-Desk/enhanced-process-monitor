@@ -1,5 +1,8 @@
 # ELPM Documentation Index
 
+> **Legacy GUI-only reference.** This index describes older desktop-era
+> documents. Use the [current documentation index](../INDEX.md) for ELPM 2.0.
+
 ## Complete Documentation Guide
 
 Welcome to the ELPM (Enhanced Linux Process Monitor) PyQt6 documentation. This index helps you find the right document for your needs.
@@ -69,7 +72,7 @@ Welcome to the ELPM (Enhanced Linux Process Monitor) PyQt6 documentation. This i
    - Platform-specific features
    - Integration opportunities
 
-8. **[CHANGELOG.md](CHANGELOG.md)** - Version history
+8. **[CHANGELOG.md](../CHANGELOG.md)** - Version history
    - Bug fixes
    - New features
    - Known limitations
@@ -179,7 +182,7 @@ docs/ (or src/)
 ### "I want to contribute/develop"
 1. Read: [ARCHITECTURE.md](ARCHITECTURE.md)
 2. Review: [FEATURES.md](FEATURES.md) for what needs work
-3. Check: [CHANGELOG.md](CHANGELOG.md) for recent changes
+3. Check: [CHANGELOG.md](../CHANGELOG.md) for recent changes
 
 ---
 
@@ -255,7 +258,7 @@ docs/ (or src/)
 2. [ARCHITECTURE.md](ARCHITECTURE.md) - 90 min
 3. [FEATURES.md](FEATURES.md) - 30 min
 4. Review source code - 90 min
-5. [CHANGELOG.md](CHANGELOG.md) - 15 min
+5. [CHANGELOG.md](../CHANGELOG.md) - 15 min
 
 
 ---

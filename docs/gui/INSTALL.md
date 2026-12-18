@@ -1,5 +1,8 @@
 # ELPM Installation
 
+> **Legacy GUI-only reference.** These setup steps predate the current
+> installer. Use the [current installation guide](../INSTALL.md).
+
 ELPM's default interface is a Textual terminal UI. Python 3.9 or newer is
 required. The optional PyQt6 desktop GUI uses the same shared process and
 sensor core.

@@ -1,5 +1,8 @@
 # ELPM Quick Start
 
+> **Legacy GUI-only reference.** This launch guide predates the current
+> installer and default TUI. Use the [current quick start](../QUICK_START.md).
+
 The Textual terminal UI is the default. Python 3.9 or newer is required.
 
 ## Install

@@ -1,5 +1,8 @@
 # ELPM - Frequently Asked Questions (FAQ)
 
+> **Legacy GUI-only reference.** This FAQ describes the earlier desktop
+> interface. See the [current FAQ](../FAQ.md).
+
 ## Table of Contents
 
 1. [Installation & Setup](#installation--setup)
@@ -259,7 +262,7 @@ See [TROUBLESHOOTING.md](TROUBLESHOOTING.md) § DPI Issues.
 **A:**
 1. Read [ARCHITECTURE.md](ARCHITECTURE.md)
 2. Review [FEATURES.md](FEATURES.md) for what needs work
-3. Check [CHANGELOG.md](CHANGELOG.md) for recent changes
+3. Check [CHANGELOG.md](../CHANGELOG.md) for recent changes
 4. Pick a "Not Implemented" feature and start coding!
 
 ### Q: Can I add new tabs?
@@ -446,7 +449,7 @@ ELPM is designed to be a learning tool and template.
 - Export functionality
 - Alert system
 
-See [CHANGELOG.md](CHANGELOG.md) § Future Enhancements.
+See [CHANGELOG.md](../CHANGELOG.md) § Future Enhancements.
 
 ---
 

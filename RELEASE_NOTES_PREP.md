@@ -37,8 +37,11 @@ Optional/system requirements:
 - `src/elpm_main.py` currently defines `VERSION = "1.1.0"` and uses it for
   `--version` and the optional Qt application version.
 - `src/elpm/tui/widgets/header.py` independently displays `ELPM v1.1.0`.
-- Root `README.md`, `src/CHANGELOG.md`, and `src/BUTTON_COLORS.md` mention
-  1.1.0. `src/AppImageBuilder.yml` has a stale `1.0` packaging version.
+- At inspection time, the root `README.md`, `src/CHANGELOG.md`, and
+  `src/BUTTON_COLORS.md` mentioned 1.1.0. The documentation has since moved to
+  `docs/CHANGELOG.md` and `docs/gui/BUTTON_COLORS.md`, and the root README now
+  reflects 2.0.0. `src/AppImageBuilder.yml` had a stale `1.0` packaging
+  version.
 - `src/diagnose.py`, `src/com.theoffsecdesk.ELPM.desktop`, and
   `src/com.theoffsecdesk.ELPM.yaml` do not currently define/display 1.1.0.
   The desktop file has no standard application-version field.
@@ -66,8 +69,8 @@ Flatpak caches, Python bytecode, and common packaging metadata.
 ## Runtime data and installation paths
 
 - `SensorCore` and the Qt sensor worker default to the relative path
-  `sensors/sensor.bt`. The existing `src/run_elpm.sh` changes directory to
-  `src/` before starting the TUI, so the script is found in a checkout.
+  `sensors/sensor.bt`. The original `src/run_elpm.sh` changed directory to
+  `src/` before starting the TUI; it now forwards to the root checkout runner.
 - The Qt GUI computes its icon path relative to `elpm_main.py` at
   `assets/icons/ELPM-preview.png`. The TUI loads its CSS relative to
   `elpm/tui/app.py`.
@@ -87,9 +90,9 @@ extra therefore needs explicit configuration guidance.
 
 ## Existing launchers and packaging
 
-- `src/run_elpm.sh` expects a sibling `../venv`, does not create or repair it,
-  and only starts `python -m elpm.tui`; it is unsuitable as the public
-  installer or fast checkout runner in its current form.
+- The original `src/run_elpm.sh` expected a sibling `../venv`, did not create
+  or repair it, and only started `python -m elpm.tui`; it has been replaced by
+  a forwarding wrapper to the root checkout runner.
 - `src/run_elpm.bat` uses the ambient Python and `pip install`, so it does not
   provide the requested isolated installation. Windows support is therefore
   unsupported/experimental unless it is separately replaced and verified.

@@ -1,5 +1,8 @@
 # ELPM PyQt6 - Complete Project Summary
 
+> **Legacy GUI-only reference.** This summary describes the earlier desktop
+> release, not the current TUI-first release. See the [current documentation index](../INDEX.md).
+
 ## 📋 Overview
 
 This is a complete PyQt6 desktop application conversion of the ELPM (Enhanced Linux Process Monitor) React web application. It provides a professional, security-focused process monitoring interface with dark theme, real-time graphs, and comprehensive process details.
@@ -10,7 +13,7 @@ This is a complete PyQt6 desktop application conversion of the ELPM (Enhanced Li
 - **Installation**: See [INSTALL.md](INSTALL.md)
 - **Full Documentation**: See [README_PYQT.md](README_PYQT.md)
 - **Features**: See [FEATURES.md](FEATURES.md)
-- **Changes**: See [CHANGELOG.md](CHANGELOG.md)
+- **Changes**: See [CHANGELOG.md](../CHANGELOG.md)
 
 ## Quick Start (1 minute)
 

@@ -1,5 +1,8 @@
 # ELPM Installation & Verification Checklist
 
+> **Legacy GUI-only reference.** Its setup steps predate the current Linux
+> installer. Use the [current installation guide](../INSTALL.md) instead.
+
 ## Pre-Installation Checklist
 
 ### System Requirements

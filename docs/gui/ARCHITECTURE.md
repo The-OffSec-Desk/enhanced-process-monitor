@@ -1,5 +1,8 @@
 # ELPM Architecture Documentation
 
+> **Legacy GUI-only reference.** This describes the previous PyQt6 desktop
+> architecture, not the default TUI. See the [current documentation index](../INDEX.md).
+
 ## Application Structure
 
 ```

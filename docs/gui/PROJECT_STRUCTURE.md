@@ -1,5 +1,8 @@
 # ELPM Project Structure
 
+> **Legacy GUI-only reference.** This tree describes the earlier desktop-era
+> layout. See the [current documentation index](../INDEX.md).
+
 The default entry point is the Textual terminal UI. This document's original
 tree focuses on the optional PyQt6 desktop interface; the shared core and TUI
 packages are listed first below.

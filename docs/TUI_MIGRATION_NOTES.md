@@ -1,5 +1,9 @@
 # ELPM TUI Migration Notes
 
+> Historical implementation notes from the TUI migration. Repository paths,
+> branch names, and verification details below describe that work at the time;
+> use the [current documentation index](INDEX.md) for user guidance.
+
 Baseline commit: `de8f683` (`chore: record clean baseline before TUI work`)
 Branch: `tui-frontend`
 
@@ -10,7 +14,7 @@ Branch: `tui-frontend`
 ├── .gitignore                      Ignore rules
 ├── LICENSE                         Project license
 ├── README.md                       Repository landing page and documentation links
-├── screenshots/
+├── docs/img/gui/
 │   ├── Screenshot From 2025-10-09 01-11-07.png
 │   ├── Screenshot From 2025-10-09 15-15-45.png
 │   ├── Screenshot From 2025-10-11 01-07-24.png
@@ -245,7 +249,7 @@ Running comprehensive system check...
 ✓ Python Version: 3.14.4
 ✓ Platform: Linux 7.0.0-48-generic
 ✓ Architecture: x86_64
-✓ Python Executable: /home/gr3ytrac3/Desktop/tools/enhanced-linux-process-monitor/src/../venv/bin/python
+✓ Python Executable: <checkout>/venv/bin/python
 
 ============================================================
   PyQt6 Installation
@@ -305,7 +309,7 @@ Running comprehensive system check...
 ============================================================
   Working Directory
 ============================================================
-✓ Current Directory: /home/gr3ytrac3/Desktop/tools/enhanced-linux-process-monitor/src
+✓ Current Directory: <checkout>/src
 ✓ In Correct Directory
 
 ============================================================
@@ -470,10 +474,10 @@ then exercises each of its six tabs offscreen. The patch prevents this
 verification from launching privileged `sudo bpftrace`; it does not verify a
 live eBPF sensor session or visual rendering on a desktop display.
 
-Run result:
+Recorded run result:
 
 ```text
-🔍 Checking icon path: /home/gr3ytrac3/Desktop/tools/enhanced-linux-process-monitor/src/assets/icons/ELPM-preview.png
+🔍 Checking icon path: src/assets/icons/ELPM-preview.png
 Icon exists: True
 Core equivalence and GUI tab checks passed.
 ```

@@ -1,5 +1,8 @@
 # ELPM Troubleshooting Guide
 
+> **Legacy GUI-only reference.** This page describes older desktop-era
+> issues. See [current troubleshooting](../TROUBLESHOOTING.md).
+
 ## Common Issues and Solutions
 
 This guide covers common problems and their solutions. If you're experiencing an issue, find it below and follow the solution steps.

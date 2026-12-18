@@ -1,5 +1,8 @@
 # ELPM - Start Here!
 
+> **Legacy GUI-only reference.** These setup steps predate the current
+> installer. Start with the [current quick start](../QUICK_START.md).
+
 Welcome to ELPM (Enhanced Linux Process Monitor) - PyQt6 Desktop Application
 
 ---

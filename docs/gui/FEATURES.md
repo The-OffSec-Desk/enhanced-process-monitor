@@ -1,5 +1,8 @@
 # ELPM Features & Implementation Status
 
+> **Legacy GUI-only reference.** This feature inventory describes the earlier
+> desktop interface and may not match ELPM 2.0. See the [current quick start](../QUICK_START.md).
+
 ## Fully Implemented Features
 
 ### User Interface
