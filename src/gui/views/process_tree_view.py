@@ -2,7 +2,6 @@
 Process Tree View - Hierarchical process display with enhanced UI
 """
 
-import psutil
 from PyQt6.QtCore import Qt, QTimer
 from PyQt6.QtGui import QBrush, QColor, QFont
 from PyQt6.QtWidgets import (
@@ -17,6 +16,8 @@ from PyQt6.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
+
+from elpm.core.process_tree import collect_process_tree
 
 
 class ProcessTreeView(QWidget):
@@ -256,43 +257,16 @@ class ProcessTreeView(QWidget):
     def populate_process_tree(self):
         """Populate the process tree with enhanced styling"""
         self.tree_widget.clear()
+        roots = collect_process_tree(self.search_text)
         processes = {}
 
-        # Collect all processes
-        for proc in psutil.process_iter(
-            [
-                "pid",
-                "ppid",
-                "name",
-                "cpu_percent",
-                "memory_percent",
-                "status",
-                "username",
-            ]
-        ):
-            try:
-                info = proc.info
-                pid = info["pid"]
+        def add_processes(nodes):
+            for data in nodes:
+                processes[data["pid"]] = data
+                add_processes(data["children"])
 
-                # Apply search filter
-                if (
-                    self.search_text
-                    and self.search_text not in str(pid)
-                    and self.search_text not in info["name"].lower()
-                ):
-                    continue
-
-                processes[pid] = {
-                    "ppid": info["ppid"],
-                    "name": info["name"],
-                    "cpu": info.get("cpu_percent", 0.0),
-                    "mem": info.get("memory_percent", 0.0),
-                    "status": info.get("status", "unknown"),
-                    "user": info.get("username", "N/A")[:15],
-                    "item": None,
-                }
-            except (psutil.NoSuchProcess, psutil.AccessDenied, KeyError):
-                continue
+        add_processes(roots)
+        items = {}
 
         # Create items for all processes
         mono_font = QFont("Consolas", 9)
@@ -347,17 +321,17 @@ class ProcessTreeView(QWidget):
             if data["user"] == "root":
                 item.setForeground(5, QBrush(QColor("#ff6347")))
 
-            data["item"] = item
+            items[pid] = item
 
         # Build tree structure
         root_items = []
         for pid, data in processes.items():
             ppid = data["ppid"]
-            item = data["item"]
+            item = items[pid]
 
-            if ppid in processes and processes[ppid]["item"]:
+            if ppid in processes and items[ppid]:
                 # Add as child to parent
-                processes[ppid]["item"].addChild(item)
+                items[ppid].addChild(item)
             else:
                 # Root process (no parent or parent not found)
                 root_items.append(item)

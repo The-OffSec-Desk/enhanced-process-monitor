@@ -419,11 +419,35 @@ Phase 2 files:
   `src/elpm/core/process_actions.py`, `src/elpm/core/process_details.py`, and
   `src/elpm/core/sensor.py` for UI-independent operations, detail data, colors,
   and sensor processing.
+- Added `src/elpm/core/network.py`, `src/elpm/core/process_tree.py`, and
+  `src/elpm/core/activity.py` so the TUI and GUI share the same network
+  collection/formatting, process-tree building, and history recording.
 - Added `tools/verify_core.py` to compare baseline and extracted behavior.
 - Modified `src/sensors/sensor_worker.py` into a Qt signal/thread adapter.
 - Modified `src/gui/views/processes_view.py` to render core details and display
   core action results.
+- Modified `src/gui/views/network_view.py`, `src/gui/views/process_tree_view.py`,
+  and `src/gui/views/history_view.py` to delegate data/recording logic to core
+  while retaining Qt table, tree, list, and timer behavior.
 - Modified `src/requirements.txt` to include the already-used Anthropic client.
+
+Additional shared-logic boundary substitutions:
+
+| Before | After |
+| --- | --- |
+| `psutil.net_io_counters(pernic=True)` and per-interface formatting inside `NetworkView.update_interfaces` | `get_network_interfaces()` returns the same ordered cell values; Qt inserts the table items. |
+| `psutil.net_connections(kind='inet')`, process-name lookup, endpoint/protocol formatting inside `NetworkView.update_connections` | `get_network_connections()` returns the same ordered rows; Qt inserts the table items. |
+| `psutil.process_iter([...])` plus filtering/parent-child linkage inside `ProcessTreeView.populate_process_tree` | `collect_process_tree(search_text)` returns the same filtered records as a PID/name/CPU/MEM/status/user hierarchy; Qt builds its tree items. |
+| Timestamp, icon, entry construction, and backing-list updates inside `HistoryView.add_search_entry` / `add_action_entry` | `record_search_entry(...)` / `record_action_entry(...)` return the same entry strings and mutate the existing backing lists; Qt creates/inserts/removes list items. |
+| `self.search_history.clear()` / `self.action_history.clear()` in the widget | `clear_activity_history(...)` clears those same lists; the widget still clears its Qt lists. |
+
+`verify_core.py` additionally compares legacy/current network table rows, tree
+hierarchy/search output, and 102-entry history trimming/list contents using
+mocked psutil data and a fixed timestamp. It passes with:
+
+```text
+Core equivalence and GUI tab checks passed.
+```
 
 ### Verification evidence
 

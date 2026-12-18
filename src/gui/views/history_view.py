@@ -2,7 +2,6 @@
 History View - Displays user's past search/filter history and actions
 """
 
-from datetime import datetime
 from PyQt6.QtWidgets import (
     QWidget,
     QVBoxLayout,
@@ -17,6 +16,12 @@ from PyQt6.QtWidgets import (
 )
 from PyQt6.QtGui import QFont, QColor, QBrush, QIcon
 from PyQt6.QtCore import Qt, pyqtSignal
+
+from elpm.core.activity import (
+    clear_activity_history,
+    record_action_entry,
+    record_search_entry,
+)
 
 
 class HistoryView(QWidget):
@@ -147,11 +152,9 @@ class HistoryView(QWidget):
 
     def add_search_entry(self, query_text: str):
         """Add a search/filter entry to the history"""
-        if not query_text.strip():
+        entry_text = record_search_entry(self.search_history, query_text)
+        if entry_text is None:
             return
-
-        timestamp = datetime.now().strftime("%H:%M:%S")
-        entry_text = f"[{timestamp}] 🔍 {query_text}"
 
         item = QListWidgetItem(entry_text)
         font = QFont("Consolas", 10)
@@ -159,19 +162,17 @@ class HistoryView(QWidget):
         item.setForeground(QBrush(QColor("#00d4ff")))
 
         self.search_list.insertItem(0, item)  # Insert at top
-        self.search_history.append(entry_text)
 
         # Limit to 100 entries
         if self.search_list.count() > 100:
             self.search_list.takeItem(self.search_list.count() - 1)
-            self.search_history.pop()
 
     def add_action_entry(self, action_text: str, success: bool = True):
         """Add a process action entry to the history"""
-        timestamp = datetime.now().strftime("%H:%M:%S")
-        icon = "✅" if success else "❌"
+        entry_text = record_action_entry(
+            self.action_history, action_text, success
+        )
         color = "#51cf66" if success else "#ff6b6b"
-        entry_text = f"[{timestamp}] {icon} {action_text}"
 
         item = QListWidgetItem(entry_text)
         font = QFont("Consolas", 10)
@@ -179,16 +180,13 @@ class HistoryView(QWidget):
         item.setForeground(QBrush(QColor(color)))
 
         self.action_list.insertItem(0, item)  # Insert at top
-        self.action_history.append(entry_text)
 
         # Limit to 100 entries
         if self.action_list.count() > 100:
             self.action_list.takeItem(self.action_list.count() - 1)
-            self.action_history.pop()
 
     def clear_history(self):
         """Clear all history"""
         self.search_list.clear()
         self.action_list.clear()
-        self.search_history.clear()
-        self.action_history.clear()
+        clear_activity_history(self.search_history, self.action_history)

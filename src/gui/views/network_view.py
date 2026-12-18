@@ -1,4 +1,3 @@
-import psutil
 from PyQt6.QtWidgets import (
     QWidget,
     QVBoxLayout,
@@ -13,6 +12,12 @@ from PyQt6.QtWidgets import (
 )
 from PyQt6.QtCore import Qt, QTimer
 from PyQt6.QtGui import QFont
+
+from elpm.core.network import (
+    format_network_bytes,
+    get_network_connections,
+    get_network_interfaces,
+)
 
 
 class NetworkView(QWidget):
@@ -176,16 +181,12 @@ class NetworkView(QWidget):
 
     def update_interfaces(self):
         """Update interface statistics."""
-        stats = psutil.net_io_counters(pernic=True)
+        interfaces = get_network_interfaces()
         self.interfaces_table.setRowCount(0)
 
-        for iface, info in stats.items():
+        for iface, bytes_sent, bytes_recv, packets in interfaces:
             row = self.interfaces_table.rowCount()
             self.interfaces_table.insertRow(row)
-
-            bytes_sent = self.format_bytes(info.bytes_sent)
-            bytes_recv = self.format_bytes(info.bytes_recv)
-            packets = f"{info.packets_sent}/{info.packets_recv}"
 
             self.interfaces_table.setItem(row, 0, QTableWidgetItem(iface))
             self.interfaces_table.setItem(row, 1, QTableWidgetItem(bytes_sent))
@@ -196,42 +197,15 @@ class NetworkView(QWidget):
 
     def update_connections(self):
         """Update network connections."""
-        try:
-            connections = psutil.net_connections(kind='inet')
-            self.conn_table.setRowCount(0)
+        self.conn_table.setRowCount(0)
 
-            for conn in connections:
-                try:
-                    # Get process name if PID exists
-                    proc_name = "N/A"
-                    if conn.pid:
-                        try:
-                            proc = psutil.Process(conn.pid)
-                            proc_name = proc.name()[:20]  # Limit length
-                        except (psutil.NoSuchProcess, psutil.AccessDenied):
-                            pass
+        for connection in get_network_connections():
+            row = self.conn_table.rowCount()
+            self.conn_table.insertRow(row)
+            for column, value in enumerate(connection):
+                self.conn_table.setItem(row, column, QTableWidgetItem(value))
 
-                    # Format addresses
-                    local_addr = f"{conn.laddr.ip}:{conn.laddr.port}" if conn.laddr else "N/A"
-                    remote_addr = f"{conn.raddr.ip}:{conn.raddr.port}" if conn.raddr else "N/A"
-
-                    row = self.conn_table.rowCount()
-                    self.conn_table.insertRow(row)
-
-                    self.conn_table.setItem(row, 0, QTableWidgetItem(str(conn.pid or 0)))
-                    self.conn_table.setItem(row, 1, QTableWidgetItem(proc_name))
-                    self.conn_table.setItem(row, 2, QTableWidgetItem('TCP' if conn.type == 1 else 'UDP'))
-                    self.conn_table.setItem(row, 3, QTableWidgetItem(local_addr))
-                    self.conn_table.setItem(row, 4, QTableWidgetItem(remote_addr))
-                    self.conn_table.setItem(row, 5, QTableWidgetItem(conn.status or 'N/A'))
-
-                except Exception:
-                    continue
-
-            self.conn_table.resizeRowsToContents()
-        except (psutil.AccessDenied, Exception):
-            # Clear table if access denied
-            self.conn_table.setRowCount(0)
+        self.conn_table.resizeRowsToContents()
 
     def start_auto_refresh(self, interval=5000):
         """Start automatic refresh every few seconds."""
@@ -245,8 +219,4 @@ class NetworkView(QWidget):
     @staticmethod
     def format_bytes(num):
         """Convert bytes to a human-readable format."""
-        for unit in ["B", "KB", "MB", "GB", "TB"]:
-            if num < 1024:
-                return f"{num:.1f} {unit}"
-            num /= 1024
-        return f"{num:.1f} PB"
+        return format_network_bytes(num)
