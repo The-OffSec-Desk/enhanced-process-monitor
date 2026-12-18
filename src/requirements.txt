@@ -4,6 +4,7 @@
 # Core GUI Framework
 PyQt6>=6.5.0
 psutil>=5.9.0
+anthropic
 
 # Optional: For real system monitoring (not included by default)
 # Uncomment the line below to enable actual process monitoring

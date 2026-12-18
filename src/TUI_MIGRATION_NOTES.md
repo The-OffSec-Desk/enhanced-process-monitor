@@ -317,3 +317,146 @@ To start ELPM, run:
 
 The interpreter also prints a `sys.prefix`/`sys.exec_prefix` warning because
 the virtual environment is invoked through `src/../venv`.
+
+## Phase 2 extraction and equivalence
+
+The `elpm.core` package contains only Python/psutil logic and has no PyQt6 or
+Textual imports. `models/process_model.py` remains in place because it was
+already UI-independent.
+
+### Recorded Qt-boundary substitutions
+
+Sensor worker (`sensors/sensor_worker.py` → `elpm/core/sensor.py`):
+
+| Before | After |
+| --- | --- |
+| `if not self._running: break` | `if self.stop_event.is_set(): break` |
+| `self.raw_event.emit(event)` | `self.raw_event_callback(event)` |
+| `tier = classify_cluster(result)` | `tier = self.classifier(result)` |
+| `self.cluster_flagged.emit(result)` | `self.cluster_flagged_callback(result)` |
+| `self._running = True` / `self._running = False` | `self.stop_event = threading.Event()` / `self.stop_event.set()` |
+
+`SensorWorker(QThread)` retains the same `raw_event` and `cluster_flagged`
+signals and payloads. Its `run()` delegates to `SensorCore.run()`; its `stop()`
+sets the core event and retains `quit()`/`wait()` in the Qt adapter. The
+`Popen` arguments, JSON parsing, event order, detector calls, and debug output
+remain in the same order. The classifier import is guarded only at its import
+site; `AGENT_AVAILABLE` exposes whether that import succeeded.
+
+Process actions (`gui/views/processes_view.py` → `elpm/core/process_actions.py`):
+
+| Original Qt boundary | Core replacement / GUI handling |
+| --- | --- |
+| `QMessageBox.warning(..., "No Selection", ...)` | `OperationResult("warning", ...)`; GUI still calls `QMessageBox.warning`. |
+| Confirmation `QMessageBox.question(...)` | `signal_confirmation(...)` returns the same title/message; GUI still displays and handles the answer. |
+| Signal success/error `QMessageBox` calls | `send_signal(...)` returns the same message text, history entry, success state, and refresh flag; GUI displays it and retains the 500 ms `QTimer.singleShot`. |
+| Permission dialog | Core returns status `permission` and the existing prompt text; GUI asks and then calls `send_signal_with_sudo(...)` only on Yes. |
+| `QInputDialog.getInt(...)` | `get_priority_context(...)` and `priority_prompt(...)` supply the same process, current nice value, and prompt text; GUI still owns the dialog and its `-20..19` range. |
+| `proc.nice(...)` and success/error message construction | `change_priority(...)` returns the same dialog text and history entry; GUI displays it and retains the 500 ms refresh. |
+| `QFileDialog.getSaveFileName(...)` | Remains in the GUI. The existing CSV writer body and row order move to `export_processes_csv(...)`; success/error message text is returned for the GUI to display. |
+
+Exact before/after excerpts for the Qt boundary:
+
+```python
+# Before: process-view dialog text and action lived together.
+os.kill(pid, signal)
+QMessageBox.information(self, "Success", f"{signal_name} sent to PID {pid}")
+
+# After: core performs the same operation and returns the same text.
+os.kill(pid, signal_number)
+return OperationResult("success", "Success", f"{signal_name} sent to PID {pid}", ...)
+
+# Before: a Qt prompt controlled the sudo fallback.
+reply = QMessageBox.question(self, "Permission Required", prompt, buttons)
+
+# After: core reports the prompt; GUI asks and then calls the core fallback.
+return OperationResult("permission", "Permission Required", prompt)
+result = send_signal_with_sudo(process, signal, signal_name)
+
+# Before: the GUI dialog supplied the current priority prompt.
+new_nice, ok = QInputDialog.getInt(self, "Change Priority", prompt, current_nice, -20, 19, 1)
+
+# After: core provides the same prompt and psutil context; Qt still owns input.
+context, result = get_priority_context(process)
+new_nice, ok = QInputDialog.getInt(self, "Change Priority", priority_prompt(context), ...)
+
+# Before: the GUI owned both CSV writing and its result dialog.
+with open(filename, "w", newline="") as f:
+    writer = csv.writer(f)
+
+# After: the same writer block is in core; the GUI still owns filename selection.
+result = export_processes_csv(self.filtered_processes, filename)
+```
+
+Details (`gui/views/processes_view.py` → `elpm/core/process_details.py`):
+
+| Before | After |
+| --- | --- |
+| `self.add_section_header("Process Information", "#00d4ff")` and following Qt row/progress/widget construction | `build_process_details(process)` returns ordered sections and `DetailRow`, `DetailProgress`, and `DetailText` values; the GUI renderer creates the same widgets. |
+| `self.get_cpu_color(...)` / `self.get_status_color(...)` | The unchanged color-function bodies live in core and are imported by the GUI. |
+
+The detail-rendering substitution is:
+
+```python
+# Before
+self.add_section_header("Process Information", "#00d4ff")
+self.add_detail_row("PID:", str(p.pid), mono_font)
+
+# After
+for section in build_process_details(self.selected_process):
+    self.add_section_header(section.title, section.color)
+    for item in section.items:
+        ...
+```
+
+Section order, strings, values, colors, progress values/styles, and label styles
+are compared between the baseline GUI renderer and the extracted renderer by
+`tools/verify_core.py`.
+
+Phase 2 files:
+
+- Added `src/elpm/__init__.py`, `src/elpm/core/__init__.py`,
+  `src/elpm/core/process_actions.py`, `src/elpm/core/process_details.py`, and
+  `src/elpm/core/sensor.py` for UI-independent operations, detail data, colors,
+  and sensor processing.
+- Added `tools/verify_core.py` to compare baseline and extracted behavior.
+- Modified `src/sensors/sensor_worker.py` into a Qt signal/thread adapter.
+- Modified `src/gui/views/processes_view.py` to render core details and display
+  core action results.
+- Modified `src/requirements.txt` to include the already-used Anthropic client.
+
+### Verification evidence
+
+`tools/verify_core.py` loads the old process view and sensor worker directly
+from baseline commit `de8f683`, then compares their behavior with the extracted
+core using fake process handles, mocked signal/subprocess calls, and fixed
+bpftrace JSON input. It checks:
+
+- signal success, permission-denied and missing-process messages/history;
+- nice success, permission-denied and missing-process messages/history;
+- identical old/new CSV bytes and export success/failure messages;
+- identical details widget text, styles, and progress bars;
+- identical ordered raw/cluster event callbacks from the legacy worker and
+  `SensorCore`.
+
+The script also creates the GUI with the sensor thread's `start()` patched out,
+then exercises each of its six tabs offscreen. The patch prevents this
+verification from launching privileged `sudo bpftrace`; it does not verify a
+live eBPF sensor session or visual rendering on a desktop display.
+
+Run result:
+
+```text
+🔍 Checking icon path: /home/gr3ytrac3/Desktop/tools/enhanced-linux-process-monitor/src/assets/icons/ELPM-preview.png
+Icon exists: True
+Core equivalence and GUI tab checks passed.
+```
+
+After adding `anthropic` to `requirements.txt` and installing it in the project
+venv, `test_imports.py` passed. `diagnose.py` passed and reported Python 3.14.4.
+The installed Anthropic package is 2.22.0. No agent API request was made.
+
+PyPI metadata identifies Textual 8.2.8 as the latest stable release and
+declares `Requires-Python: >=3.9,<4.0`; its classifiers include Python 3.14.
+This satisfies the project's current Python 3.14.4 runtime and the documented
+Python 3.9+ minimum. Source: https://pypi.org/pypi/textual/json
