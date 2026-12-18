@@ -19,6 +19,11 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
+# add to the import block at the top
+from gui.views.covert_channel_view import CovertChannelView
+from sensors.sensor_worker import SensorWorker
+
+
 from gui.styles import STYLESHEET
 from gui.views.graphs_view import GraphsView
 from gui.views.placeholder_view import PlaceholderView
@@ -116,6 +121,10 @@ class MainWindow(QMainWindow):
 
         self.tab_widget.addTab(self.history_view, "🕐 Activity History")
 
+        #new tab
+        self.covert_channel_view = CovertChannelView()
+        self.tab_widget.addTab(self.covert_channel_view, "🛡️ Covert Channel")
+
         main_layout.addWidget(self.tab_widget)
 
         # Status bar
@@ -139,6 +148,11 @@ class MainWindow(QMainWindow):
         self.graph_timer = QTimer()
         self.graph_timer.timeout.connect(self.graphs_view.update_graphs)
         self.graph_timer.start(2000)  # Update every 2 seconds
+
+        #Setup for covert channels
+        self.sensor_worker = SensorWorker()
+        self.sensor_worker.cluster_flagged.connect(self.covert_channel_view.add_flagged_cluster)
+        self.sensor_worker.start()
 
     def update_status_bar(self):
         """Update status bar with current process count"""

@@ -1,0 +1,20 @@
+#!/usr/bin/env bpftrace
+
+BEGIN
+{
+    printf("{\"event\":\"start\"}\n");
+}
+
+tracepoint:syscalls:sys_enter_chmod,
+tracepoint:syscalls:sys_enter_fchmod,
+tracepoint:syscalls:sys_enter_fchmodat
+{
+    printf("{\"event\":\"chmod\",\"pid\":%d,\"comm\":\"%s\",\"mode\":\"%o\",\"ts\":%lld}\n",
+        pid, comm, args->mode, nsecs);
+}
+
+tracepoint:syscalls:sys_enter_execve
+{
+    printf("{\"event\":\"exec\",\"pid\":%d,\"ppid\":%d,\"comm\":\"%s\",\"ts\":%lld}\n",
+        pid, curtask->real_parent->pid, comm, nsecs);
+}
