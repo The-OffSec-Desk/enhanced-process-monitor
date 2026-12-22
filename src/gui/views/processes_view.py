@@ -2,13 +2,9 @@
 Processes view with process table and details panel - with real process monitoring
 """
 
-import csv
-import os
 import signal as sig_module
-import subprocess
 from datetime import datetime
 
-import psutil
 from PyQt6.QtCore import Qt, QTimer
 from PyQt6.QtGui import QBrush, QColor, QFont
 from PyQt6.QtWidgets import (QCheckBox, QComboBox, QFileDialog, QFrame,
@@ -17,7 +13,24 @@ from PyQt6.QtWidgets import (QCheckBox, QComboBox, QFileDialog, QFrame,
                              QTableWidget, QTableWidgetItem, QVBoxLayout,
                              QWidget)
 
-from models.process_model import ProcessModel, format_bytes, get_real_processes
+from elpm.core.process_actions import (
+    change_priority as change_priority_core,
+    export_processes_csv,
+    get_priority_context,
+    priority_prompt,
+    send_signal as send_signal_core,
+    send_signal_with_sudo,
+    signal_confirmation,
+)
+from elpm.core.process_details import (
+    DetailProgress,
+    DetailRow,
+    DetailText,
+    build_process_details,
+    get_cpu_color,
+    get_status_color,
+)
+from models.process_model import format_bytes, get_real_processes
 
 
 class ProcessesView(QWidget):
@@ -232,7 +245,7 @@ class ProcessesView(QWidget):
                 Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
             )
             cpu_item.setFont(mono_font)
-            cpu_color = self.get_cpu_color(process.cpu)
+            cpu_color = get_cpu_color(process.cpu)
             cpu_item.setForeground(QBrush(QColor(cpu_color)))
             if process.cpu > 70:
                 cpu_item.setBackground(QBrush(QColor("#ff6b6b").darker(300)))
@@ -269,7 +282,7 @@ class ProcessesView(QWidget):
             # Status
             status_item = QTableWidgetItem(process.status)
             status_item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
-            status_color = self.get_status_color(process.status)
+            status_color = get_status_color(process.status)
             status_item.setForeground(QBrush(QColor(status_color)))
             self.process_table.setItem(row, 6, status_item)
 
@@ -462,118 +475,64 @@ class ProcessesView(QWidget):
 
     def send_signal(self, signal, signal_name):
         """Send signal to selected process"""
-        if not self.selected_process:
-            QMessageBox.warning(self, "No Selection", "Please select a process first")
+        process = self.selected_process
+        title, message = signal_confirmation(process, signal_name)
+        if not process:
+            QMessageBox.warning(self, title, message)
             return
 
-        pid = self.selected_process.pid
-        proc_name = (
-            self.selected_process.command.split()[0]
-            if self.selected_process.command
-            else "Unknown"
-        )
-
-        # Confirm with user
         reply = QMessageBox.question(
             self,
-            "Confirm Signal",
-            f"Send {signal_name} to:\n\n"
-            f"PID: {pid}\n"
-            f"Name: {proc_name}\n\n"
-            f"Continue?",
+            title,
+            message,
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
         )
 
         if reply != QMessageBox.StandardButton.Yes:
             return
 
-        try:
-            # Try to send signal directly
-            os.kill(pid, signal)
-            QMessageBox.information(self, "Success", f"{signal_name} sent to PID {pid}")
-            # Log to history
-            if self.history_callback:
-                self.history_callback.add_action_entry(f"Sent {signal_name} to {proc_name} (PID: {pid})")
-            # Refresh after a short delay
-            QTimer.singleShot(500, self.refresh_processes)
-
-        except PermissionError:
-            # Try with sudo
+        result = send_signal_core(process, signal, signal_name)
+        if result.status == "permission":
             reply = QMessageBox.question(
                 self,
-                "Permission Required",
-                "Permission denied. Try with sudo privileges?\n\n"
-                "Note: This will prompt for your password in terminal.",
+                result.title,
+                result.message,
                 QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
             )
 
-            if reply == QMessageBox.StandardButton.Yes:
-                try:
-                    result = subprocess.run(
-                        ["sudo", "kill", f"-{signal}", str(pid)],
-                        capture_output=True,
-                        text=True,
-                        timeout=30,
-                    )
+            if reply != QMessageBox.StandardButton.Yes:
+                return
+            result = send_signal_with_sudo(
+                process, signal, signal_name
+            )
 
-                    if result.returncode == 0:
-                        QMessageBox.information(
-                            self, "Success", f"{signal_name} sent to PID {pid}"
-                        )
-                        # Log to history
-                        if self.history_callback:
-                            self.history_callback.add_action_entry(f"Sent {signal_name} to {proc_name} (PID: {pid}) with sudo")
-                        QTimer.singleShot(500, self.refresh_processes)
-                    else:
-                        QMessageBox.critical(self, "Error", f"Failed: {result.stderr}")
-                        # Log failed action
-                        if self.history_callback:
-                            self.history_callback.add_action_entry(f"Failed to send {signal_name} to {proc_name} (PID: {pid}): {result.stderr}", False)
-
-                except subprocess.TimeoutExpired:
-                    QMessageBox.critical(self, "Error", "Command timed out")
-                except Exception as e:
-                    QMessageBox.critical(self, "Error", f"Failed: {str(e)}")
-
-        except ProcessLookupError:
-            QMessageBox.critical(self, "Error", "Process no longer exists")
-            if self.history_callback:
-                self.history_callback.add_action_entry(f"Failed to send {signal_name} to {proc_name} (PID: {pid}): Process no longer exists", False)
-        except Exception as e:
-            QMessageBox.critical(self, "Error", f"Failed to send signal: {str(e)}")
-            if self.history_callback:
-                self.history_callback.add_action_entry(f"Failed to send {signal_name} to {proc_name} (PID: {pid}): {str(e)}", False)
+        if result.status == "success":
+            QMessageBox.information(self, result.title, result.message)
+        else:
+            QMessageBox.critical(self, result.title, result.message)
+        if self.history_callback and result.history_message:
+            self.history_callback.add_action_entry(
+                result.history_message, result.history_success
+            )
+        if result.refresh:
+            QTimer.singleShot(500, self.refresh_processes)
 
     def change_priority(self):
         """Change the priority (nice value) of selected process"""
-        if not self.selected_process:
-            QMessageBox.warning(self, "No Selection", "Please select a process first")
+        context, result = get_priority_context(self.selected_process)
+        if result is not None:
+            if result.status == "warning":
+                QMessageBox.warning(self, result.title, result.message)
+            else:
+                QMessageBox.critical(self, result.title, result.message)
             return
 
-        pid = self.selected_process.pid
-        proc_name = (
-            self.selected_process.command.split()[0]
-            if self.selected_process.command
-            else "Unknown"
-        )
-
-        # Get current nice value
-        try:
-            import psutil
-            proc = psutil.Process(pid)
-            current_nice = proc.nice()
-        except Exception as e:
-            QMessageBox.critical(self, "Error", f"Cannot get current priority: {str(e)}")
-            return
-
-        # Ask for new nice value
         from PyQt6.QtWidgets import QInputDialog
         new_nice, ok = QInputDialog.getInt(
             self,
             "Change Priority",
-            f"Current nice value for {proc_name} (PID: {pid}): {current_nice}\n\n"
-            "Enter new nice value (-20 to 19, lower = higher priority):",
-            current_nice,
+            priority_prompt(context),
+            context.current_nice,
             -20,
             19,
             1
@@ -582,30 +541,17 @@ class ProcessesView(QWidget):
         if not ok:
             return
 
-        try:
-            # Try to change nice value
-            proc.nice(new_nice)
-            QMessageBox.information(
-                self, "Success",
-                f"Changed priority of {proc_name} (PID: {pid}) to {new_nice}"
+        result = change_priority_core(context, new_nice)
+        if result.status == "success":
+            QMessageBox.information(self, result.title, result.message)
+        else:
+            QMessageBox.critical(self, result.title, result.message)
+        if self.history_callback and result.history_message:
+            self.history_callback.add_action_entry(
+                result.history_message, result.history_success
             )
-            # Log to history
-            if self.history_callback:
-                self.history_callback.add_action_entry(f"Changed priority of {proc_name} (PID: {pid}) to {new_nice}")
-            # Refresh after a short delay
+        if result.refresh:
             QTimer.singleShot(500, self.refresh_processes)
-
-        except PermissionError:
-            QMessageBox.critical(
-                self, "Permission Denied",
-                "Cannot change process priority. Try running as root or with sudo."
-            )
-            if self.history_callback:
-                self.history_callback.add_action_entry(f"Failed to change priority of {proc_name} (PID: {pid}): Permission denied", False)
-        except Exception as e:
-            QMessageBox.critical(self, "Error", f"Failed to change priority: {str(e)}")
-            if self.history_callback:
-                self.history_callback.add_action_entry(f"Failed to change priority of {proc_name} (PID: {pid}): {str(e)}", False)
 
     def export_csv(self):
         """Export current process list to CSV"""
@@ -619,47 +565,11 @@ class ProcessesView(QWidget):
         if not filename:
             return
 
-        try:
-            with open(filename, "w", newline="") as f:
-                writer = csv.writer(f)
-                writer.writerow(
-                    [
-                        "PID",
-                        "User",
-                        "CPU%",
-                        "MEM%",
-                        "VSZ",
-                        "RSS",
-                        "Status",
-                        "Threads",
-                        "Priority",
-                        "Command",
-                    ]
-                )
-
-                for process in self.filtered_processes:
-                    writer.writerow(
-                        [
-                            process.pid,
-                            process.user,
-                            f"{process.cpu:.1f}",
-                            f"{process.mem:.1f}",
-                            format_bytes(process.vsz),
-                            format_bytes(process.rss),
-                            process.status,
-                            process.threads,
-                            process.priority,
-                            process.command,
-                        ]
-                    )
-
-            QMessageBox.information(
-                self,
-                "Success",
-                f"Exported {len(self.filtered_processes)} processes to:\n{filename}",
-            )
-        except Exception as e:
-            QMessageBox.critical(self, "Error", f"Failed to export: {str(e)}")
+        result = export_processes_csv(self.filtered_processes, filename)
+        if result.status == "success":
+            QMessageBox.information(self, result.title, result.message)
+        else:
+            QMessageBox.critical(self, result.title, result.message)
 
     def toggle_auto_refresh(self):
         """Toggle auto refresh on/off"""
@@ -695,65 +605,31 @@ class ProcessesView(QWidget):
         if not self.selected_process:
             return
 
-        p = self.selected_process
         mono_font = QFont("Consolas", 9)
-
-        # Process Information Section
-        self.add_section_header("Process Information", "#00d4ff")
-        self.add_detail_row("PID:", str(p.pid), mono_font)
-        proc_name = p.command.split()[0] if p.command else "Unknown"
-        self.add_detail_row("Name:", proc_name, mono_font)
-        self.add_detail_row(
-            "Status:", p.status, mono_font, self.get_status_color(p.status)
-        )
-        user_color = "#ff6347" if p.user == "root" else "#e0e0e0"
-        self.add_detail_row("User:", p.user, mono_font, user_color)
-        self.add_detail_row("Parent PID:", str(p.ppid), mono_font, "#00d4ff")
-
-        # Resource Usage Section
-        self.add_section_header("Resource Usage", "#ffd93d")
-        self.add_detail_row(
-            "CPU:", f"{p.cpu:.1f}%", mono_font, self.get_cpu_color(p.cpu)
-        )
-        self.add_progress_bar(p.cpu, self.get_cpu_color(p.cpu))
-        self.add_detail_row("Memory:", f"{p.mem:.1f}%", mono_font)
-        mem_color = "#ff6b6b" if p.mem > 10 else "#51cf66"
-        self.add_progress_bar(p.mem, mem_color)
-        self.add_detail_row("Memory RSS:", format_bytes(p.rss), mono_font)
-        self.add_detail_row("Memory VSZ:", format_bytes(p.vsz), mono_font)
-        self.add_detail_row("Threads:", str(p.threads), mono_font)
-        priority_color = "#51cf66" if p.priority < 0 else "#a0a0a0" if p.priority == 0 else "#ff6b6b"
-        self.add_detail_row("Priority (Nice):", str(p.priority), mono_font, priority_color)
-
-        # Timing Section
-        self.add_section_header("Timing", "#51cf66")
-        self.add_detail_row("Created:", p.created, mono_font)
-        cpu_time_text = f"user={p.cpu_time_user:.1f}s sys={p.cpu_time_sys:.1f}s"
-        self.add_detail_row("CPU Time:", cpu_time_text, mono_font)
-
-        # Command Section
-        self.add_section_header("Command", "#7c3aed")
-        cmd_label = QLabel(p.command)
-        cmd_label.setWordWrap(True)
-        cmd_label.setStyleSheet(
-            "background-color: #1a1a1a; padding: 8px; border-radius: 4px; "
-            "color: #e0e0e0; font-family: monospace; font-size: 10px;"
-        )
-        self.details_layout.addWidget(cmd_label)
-
-        # Working Directory
-        self.add_section_header("Working Directory", "#00d4ff")
-        cwd_label = QLabel(p.cwd)
-        cwd_label.setWordWrap(True)
-        cwd_label.setStyleSheet(
-            "color: #a0a0a0; font-family: monospace; font-size: 10px;"
-        )
-        self.details_layout.addWidget(cwd_label)
-
-        # Files & Connections
-        self.add_section_header("Files & Connections", "#ffa500")
-        self.add_detail_row("Open files:", str(p.open_files), mono_font)
-        self.add_detail_row("Network connections:", str(p.network_conns), mono_font)
+        for section in build_process_details(self.selected_process):
+            self.add_section_header(section.title, section.color)
+            for item in section.items:
+                if isinstance(item, DetailRow):
+                    self.add_detail_row(
+                        item.label, item.value, mono_font, item.color
+                    )
+                elif isinstance(item, DetailProgress):
+                    self.add_progress_bar(item.value, item.color)
+                elif item.kind == "command":
+                    label = QLabel(item.value)
+                    label.setWordWrap(True)
+                    label.setStyleSheet(
+                        "background-color: #1a1a1a; padding: 8px; border-radius: 4px; "
+                        f"color: {item.color}; font-family: monospace; font-size: 10px;"
+                    )
+                    self.details_layout.addWidget(label)
+                else:
+                    label = QLabel(item.value)
+                    label.setWordWrap(True)
+                    label.setStyleSheet(
+                        f"color: {item.color}; font-family: monospace; font-size: 10px;"
+                    )
+                    self.details_layout.addWidget(label)
 
         self.details_layout.addStretch()
 
@@ -805,25 +681,3 @@ class ProcessesView(QWidget):
         """
         )
         self.details_layout.addWidget(bar)
-
-    def get_cpu_color(self, cpu):
-        """Get color for CPU usage"""
-        if cpu > 70:
-            return "#ff6b6b"
-        elif cpu > 40:
-            return "#ffd93d"
-        else:
-            return "#51cf66"
-
-    def get_status_color(self, status):
-        """Get color for process status"""
-        status_colors = {
-            "running": "#51cf66",
-            "sleeping": "#4ecdc4",
-            "zombie": "#ff6b6b",
-            "stopped": "#ffd93d",
-            "dead": "#ff6b6b",
-            "disk-sleep": "#4ecdc4",
-            "idle": "#a0a0a0",
-        }
-        return status_colors.get(status, "#e0e0e0")

@@ -1,11 +1,14 @@
 # Build artifacts
 build/
 dist/
+build-dir/
 *.spec
 *.egg-info/
+.venv/
 
 # Flatpak
 .flatpak-builder/
+**/.flatpak-builder/
 
 # Python
 __pycache__/
@@ -15,6 +18,8 @@ __pycache__/
 .Python
 env/
 venv/
+wheels/
+*.whl
 
 # IDE
 .vscode/

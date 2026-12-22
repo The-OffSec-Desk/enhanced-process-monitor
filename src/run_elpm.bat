@@ -1,79 +1,31 @@
 @echo off
-REM ELPM Launcher Script for Windows
-REM This script helps run ELPM with proper environment setup
+setlocal
 
-echo ==========================================
-echo   ELPM - Enhanced Linux Process Monitor
-echo ==========================================
-echo.
-
-REM Check Python version
-echo Checking Python installation...
-python --version >nul 2>&1
-if %errorlevel% equ 0 (
-    set PYTHON_CMD=python
-    echo Python found: 
-    python --version
-) else (
-    echo Python not found. Please install Python 3.8 or higher.
-    pause
+set PYTHON_CMD=python
+%PYTHON_CMD% -c "import sys; sys.exit(0 if sys.version_info >= (3, 9) else 1)" >nul 2>&1
+if errorlevel 1 (
+    echo Python 3.9 or newer is required.
     exit /b 1
 )
 
-REM Check PyQt6
-echo.
-echo Checking PyQt6...
-%PYTHON_CMD% -c "import PyQt6" >nul 2>&1
-if %errorlevel% equ 0 (
-    echo ✓ PyQt6 is installed
-) else (
-    echo ✗ PyQt6 not found
-    echo.
-    echo Installing PyQt6...
-    %PYTHON_CMD% -m pip install PyQt6
-    
-    if %errorlevel% equ 0 (
-        echo ✓ PyQt6 installed successfully
-    ) else (
-        echo ✗ Failed to install PyQt6
-        echo Please run: pip install PyQt6
-        pause
-        exit /b 1
-    )
-)
+set REQUIREMENTS_FILE=requirements.txt
+set GUI_MODE=0
+for %%A in (%*) do if /I "%%~A"=="--gui" set GUI_MODE=1
+if "%GUI_MODE%"=="1" set REQUIREMENTS_FILE=requirements-gui.txt
 
-REM Check psutil
-echo.
-echo Checking psutil...
-%PYTHON_CMD% -c "import psutil" >nul 2>&1
-if %errorlevel% equ 0 (
-    echo ✓ psutil is installed
-) else (
-    echo ✗ psutil not found
-    echo.
-    echo Installing psutil...
-    %PYTHON_CMD% -m pip install psutil
-    
-    if %errorlevel% equ 0 (
-        echo ✓ psutil installed successfully
-    ) else (
-        echo ✗ Failed to install psutil
-        echo Please run: pip install psutil
-        pause
-        exit /b 1
-    )
+%PYTHON_CMD% -c "import psutil, textual, anthropic" >nul 2>&1
+if errorlevel 1 goto install_requirements
+if "%GUI_MODE%"=="1" (
+    %PYTHON_CMD% -c "import PyQt6" >nul 2>&1
+    if errorlevel 1 goto install_requirements
 )
+goto run_elpm
 
-REM Run the application
-echo.
-echo Starting ELPM...
-echo.
-%PYTHON_CMD% elpm_main.py
+:install_requirements
+echo Installing ELPM dependencies from %REQUIREMENTS_FILE%...
+%PYTHON_CMD% -m pip install -r %REQUIREMENTS_FILE%
+if errorlevel 1 exit /b 1
 
-REM If it failed, suggest diagnostics
-if %errorlevel% neq 0 (
-    echo.
-    echo ✗ Application failed to start
-    echo Run diagnostics: python diagnose.py
-    pause
-)
+:run_elpm
+%PYTHON_CMD% elpm_main.py %*
+exit /b %errorlevel%
